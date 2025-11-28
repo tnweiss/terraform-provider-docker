@@ -32,9 +32,19 @@ resource "docker_image" "ubuntu" {
 
 ### Optional
 
+- `auth_config` (Block List, Max: 1) Authentication configuration for the Docker registry. It is only used for this resource. (see [below for nested schema](#nestedblock--auth_config))
 - `insecure_skip_verify` (Boolean) If `true`, the verification of TLS certificates of the server/registry is disabled. Defaults to `false`
 
 ### Read-Only
 
 - `id` (String) The ID of this resource.
 - `sha256_digest` (String) The content digest of the image, as stored in the registry.
+
+<a id="nestedblock--auth_config"></a>
+### Nested Schema for `auth_config`
+
+Required:
+
+- `address` (String) The address of the Docker registry.
+- `password` (String, Sensitive) The password for the Docker registry.
+- `username` (String) The username for the Docker registry.

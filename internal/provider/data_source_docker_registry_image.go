@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 
+	"github.com/docker/docker/api/types/registry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -23,6 +24,8 @@ func dataSourceDockerRegistryImage() *schema.Resource {
 				Description: "The name of the Docker image, including any tags. e.g. `alpine:latest`. You can also specify a digest, e.g. `nginx:1.28.0@sha256:eaa7e36decc3421fc04478c586dfea0d931cebe47d5bc0b15d758a32ba51126f`.",
 				Required:    true,
 			},
+
+			"auth_config": AuthConfigSchema,
 
 			"sha256_digest": {
 				Type:        schema.TypeString,
@@ -43,14 +46,20 @@ func dataSourceDockerRegistryImage() *schema.Resource {
 func dataSourceDockerRegistryImageRead(ctx context.Context, d *schema.ResourceData, meta interface{}) diag.Diagnostics {
 	pullOpts := parseImageOptions(d.Get("name").(string))
 
-	authConfig, err := getAuthConfigForRegistry(pullOpts.Registry, meta.(*ProviderConfig))
-	if err != nil {
-		// The user did not provide a credential for this registry.
-		// But there are many registries where you can pull without a credential.
-		// We are setting default values for the authConfig here.
-		authConfig.Username = ""
-		authConfig.Password = ""
-		authConfig.ServerAddress = "https://" + pullOpts.Registry
+	var authConfig registry.AuthConfig
+	if v, ok := d.GetOk("auth_config"); ok {
+		authConfig = buildAuthConfigFromResource(v)
+	} else {
+		var err error
+		authConfig, err = getAuthConfigForRegistry(pullOpts.Registry, meta.(*ProviderConfig))
+		if err != nil {
+			// The user did not provide a credential for this registry.
+			// But there are many registries where you can pull without a credential.
+			// We are setting default values for the authConfig here.
+			authConfig.Username = ""
+			authConfig.Password = ""
+			authConfig.ServerAddress = "https://" + pullOpts.Registry
+		}
 	}
 
 	insecureSkipVerify := d.Get("insecure_skip_verify").(bool)
